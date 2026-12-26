@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <link rel="icon" href="data:,">
+  <title>Table & Thyme — Restaurant Desk</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b25;
+      --muted: #78827a;
+      --line: #e8ebe5;
+      --paper: #fff;
+      --canvas: #f6f7f3;
+      --green: #2f674c;
+      --green-dark: #214e39;
+      --green-soft: #e8f1e9;
+      --amber: #a76b23;
+      --amber-soft: #fff3df;
+      --red: #a8473f;
+      --red-soft: #fbecea;
+      --shadow: 0 8px 26px rgba(34, 49, 39, .045);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 246px; flex: 0 0 246px; background: #fff; border-right: 1px solid var(--line); padding: 26px 16px 18px; display: flex; flex-direction: column; }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 0 10px 29px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--green); font-size: 19px; }
+    .brand-name { font-family: Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+    .nav-label { color: #a2aaa3; font-size: 10px; text-transform: uppercase; letter-spacing: 1.15px; font-weight: 700; padding: 12px 11px 8px; }
+    .nav { display: grid; gap: 4px; }
+    .nav button { width: 100%; padding: 10px 11px; border: 0; color: #69756c; background: transparent; border-radius: 9px; display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 550; }
+    .nav button:hover { background: #f7f8f5; color: var(--ink); }
+    .nav button.active { background: var(--green-soft); color: var(--green-dark); font-weight: 650; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+    .side-bottom { margin-top: auto; }
+    .calm-card { background: #f4f6f0; border: 1px solid #e8ece3; padding: 14px; border-radius: 12px; }
+    .calm-card strong { display: block; font-size: 12px; margin-bottom: 4px; }
+    .calm-card p { color: var(--muted); margin: 0; font-size: 11px; line-height: 1.55; }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 17px 7px 2px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #f5dfc4; color: #81512f; font-weight: 700; font-size: 11px; }
+    .user-name { font-size: 12px; font-weight: 650; }
+    .user-role { font-size: 10px; color: var(--muted); }
+    .main { min-width: 0; flex: 1; }
+    .topbar { height: 76px; background: rgba(255,255,255,.86); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 38px; position: sticky; top: 0; z-index: 3; backdrop-filter: blur(10px); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 15px; }
+    .today { color: var(--muted); font-size: 12px; }
+    .primary, .secondary, .quiet { padding: 9px 14px; border-radius: 8px; font-weight: 650; font-size: 12px; border: 1px solid transparent; }
+    .primary { color: white; background: var(--green); }
+    .primary:hover { background: var(--green-dark); }
+    .secondary { color: var(--ink); background: white; border-color: var(--line); }
+    .secondary:hover { background: #f8f9f6; }
+    .quiet { color: var(--green); background: transparent; padding: 6px 8px; }
+    .content { max-width: 1440px; padding: 31px 38px 55px; margin: auto; }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 24px; }
+    h1 { margin: 0; font: 600 27px/1.2 Georgia, serif; letter-spacing: -.35px; }
+    .subheading { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    .grid { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 19px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .stat { padding: 17px 19px; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; }
+    .stat-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #f3f5ef; color: var(--green); font-size: 14px; }
+    .stat-value { font: 600 25px/1.25 Georgia, serif; margin-top: 13px; }
+    .stat-note { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .dashboard-grid { grid-template-columns: minmax(0, 1.65fr) minmax(250px, .85fr); }
+    .panel { padding: 19px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
+    h2 { font-size: 14px; margin: 0; font-weight: 700; }
+    .panel-caption { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 540px; }
+    th { text-align: left; color: #929b93; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .55px; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 8px; border-bottom: 1px solid #f0f1ed; font-size: 11px; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .cell-main { font-weight: 650; font-size: 11px; }
+    .cell-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 4px 8px; font-size: 10px; font-weight: 650; }
+    .badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .quick-list { display: grid; gap: 10px; }
+    .quick-item { border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .quick-item strong { font-size: 11px; display: block; }
+    .quick-item span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .big-rating { display: flex; align-items: baseline; gap: 8px; margin: 7px 0 15px; }
+    .big-rating strong { font: 600 32px Georgia, serif; }
+    .stars { color: #d9973d; letter-spacing: 1px; }
+    .toolbar { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .search, .filter { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; color: var(--ink); font-size: 11px; }
+    .search { min-width: 220px; }
+    .search::placeholder { color: #a1a8a2; }
+    .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .menu-card { padding: 16px; }
+    .menu-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .food-emoji { font-size: 21px; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: #f6f3eb; }
+    .menu-card h3 { font-size: 13px; margin: 13px 0 4px; }
+    .menu-card p { font-size: 10px; line-height: 1.5; color: var(--muted); height: 30px; margin: 0; }
+    .menu-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+    .price { font-weight: 700; font-size: 13px; }
+    .toggle { border: 0; color: var(--green); background: #edf4ed; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; }
+    .toggle.off { color: var(--muted); background: #f0f1ef; }
+    .record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .record-card { padding: 17px; }
+    .record-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .record-title { font-weight: 700; font-size: 12px; }
+    .record-meta { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .record-note { margin: 13px 0 0; color: #59645c; font-size: 11px; line-height: 1.55; }
+    .empty { color: var(--muted); text-align: center; padding: 35px 12px; font-size: 12px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; padding: 20px; background: rgba(25, 37, 29, .38); display: grid; place-items: center; }
+    .modal { width: min(460px, 100%); background: white; padding: 23px; border-radius: 14px; box-shadow: 0 20px 70px #17231b33; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .modal-head h2 { font: 600 20px Georgia, serif; }
+    .close { border: 0; background: transparent; color: var(--muted); font-size: 21px; line-height: 1; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: grid; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #68736a; font-size: 10px; font-weight: 650; }
+    .field input, .field select, .field textarea { border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px; outline: none; font-size: 11px; background: white; color: var(--ink); }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #83a28a; box-shadow: 0 0 0 3px #e8f1e9; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .bill-total { background: #f5f7f2; border-radius: 7px; padding: 9px 10px; font-weight: 700; font-size: 12px; }
+    .mobile-menu { display: none; }
+    @media (max-width: 1050px) { .sidebar { width: 210px; flex-basis: 210px; } .content { padding: 27px 24px 45px; } .topbar { padding: 0 24px; } .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 760px) {
+      .sidebar { width: 64px; flex-basis: 64px; padding: 18px 8px; }
+      .brand { padding: 0 4px 24px; justify-content: center; }
+      .brand-mark { flex: 0 0 38px; }
+      .brand-copy, .nav-label, .nav-text, .calm-card, .user-copy { display: none; }
+      .nav button { justify-content: center; padding: 11px 7px; }
+      .nav-icon { font-size: 17px; }
+      .user-card { justify-content: center; padding: 15px 0 0; }
+      .topbar { height: 64px; padding: 0 15px; }
+      .content { padding: 23px 15px 40px; }
+      .today { display: none; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .dashboard-grid, .record-grid { grid-template-columns: 1fr; }
+      .stat { padding: 14px; }
+      .stat-value { font-size: 22px; }
+      .menu-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .menu-card { padding: 12px; }
+      .page-heading { align-items: flex-start; }
+      .page-heading h1 { font-size: 24px; }
+      .primary, .secondary { padding: 8px 10px; }
+    }
+    @media (max-width: 430px) { .menu-grid { grid-template-columns: 1fr; } .search { min-width: 100%; } .form-grid { grid-template-columns: 1fr; } .field.full { grid-column: auto; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><div class="brand-copy"><div class="brand-name">Table &amp; Thyme</div><div class="brand-sub">Restaurant desk</div></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-page="overview"><span class="nav-icon">⌂</span><span class="nav-text">Overview</span></button>
+        <button data-page="orders"><span class="nav-icon">▤</span><span class="nav-text">Orders &amp; bills</span></button>
+        <button data-page="menu"><span class="nav-icon">◈</span><span class="nav-text">Food menu</span></button>
+        <button data-page="team"><span class="nav-icon">♧</span><span class="nav-text">Team records</span></button>
+        <button data-page="quality"><span class="nav-icon">✓</span><span class="nav-text">Food quality</span></button>
+        <button data-page="reviews"><span class="nav-icon">☆</span><span class="nav-text">Guest reviews</span></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="calm-card"><strong>A little breathing room</strong><p>Keep service thoughtful. Take one task at a time; the details are here when you need them.</p></div>
+        <div class="user-card"><div class="avatar">AM</div><div class="user-copy"><div class="user-name">Avery Morgan</div><div class="user-role">Restaurant manager</div></div></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="crumb">Workspace <span style="color:#c1c7c0"> / </span> <span id="crumb">Overview</span></div><div class="top-actions"><span class="today" id="today"></span><button class="secondary" id="signout" hidden>Sign out</button><button class="primary" id="top-action">＋ New bill</button></div></header>
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="auth-root"></div>
+  <script src="config.js"></script>
+  <script>
+    const seed = {
+      menu: [
+        { id: 1, name: "Garden herb pasta", category: "Mains", price: 16, emoji: "🍝", description: "Seasonal greens, lemon, parmesan", available: true },
+        { id: 2, name: "Roasted tomato soup", category: "Starters", price: 8, emoji: "🍅", description: "Slow-roasted tomatoes, basil oil", available: true },
+        { id: 3, name: "Crispy chicken bowl", category: "Mains", price: 18, emoji: "🍗", description: "Free-range chicken, grains, greens", available: true },
+        { id: 4, name: "Wild mushroom toast", category: "Starters", price: 12, emoji: "🍄", description: "Sourdough, thyme, whipped ricotta", available: true },
+        { id: 5, name: "Citrus olive cake", category: "Desserts", price: 9, emoji: "🍰", description: "Olive oil cake, seasonal citrus", available: false },
+        { id: 6, name: "House lemonade", category: "Drinks", price: 5, emoji: "🍋", description: "Fresh lemon, mint, a little sparkle", available: true }
+      ],
+      orders: [
+        { id: 1048, customer: "Jordan Lee", items: "Garden herb pasta × 2", total: 32, status: "Paid", time: "12:42 PM" },
+        { id: 1047, customer: "Sam Rivera", items: "Chicken bowl, lemonade", total: 23, status: "Preparing", time: "12:36 PM" },
+        { id: 1046, customer: "Taylor Chen", items: "Soup, mushroom toast", total: 20, status: "Ready", time: "12:18 PM" },
+        { id: 1045, customer: "Casey Patel", items: "Citrus olive cake × 2", total: 18, status: "Paid", time: "11:55 AM" }
+      ],
+      team: [
+        { name: "Morgan Ellis", role: "Head chef", shift: "8:00 AM – 4:00 PM", status: "On shift" },
+        { name: "Jamie Brooks", role: "Server", shift: "10:00 AM – 6:00 PM", status: "On shift" },
+        { name: "Riley Kim", role: "Host", shift: "11:00 AM – 7:00 PM", status: "On shift" },
+        { name: "Alex Carter", role: "Kitchen assistant", shift: "12:00 PM – 8:00 PM", status: "Upcoming" }
+      ],
+      quality: [
+        { area: "Walk-in refrigerator", checkedBy: "Morgan Ellis", time: "Today · 11:30 AM", status: "Passed", note: "Temperature 3°C. Labels and use-by dates checked." },
+        { area: "Produce delivery", checkedBy: "Jamie Brooks", time: "Today · 10:15 AM", status: "Passed", note: "Fresh herbs and greens inspected, washed, and stored." },
+        { area: "Prep station sanitizing", checkedBy: "Morgan Ellis", time: "Today · 9:05 AM", status: "Needs attention", note: "Sanitizer solution refreshed before lunch service." }
+      ],
+      reviews: [
+        { guest: "Olivia W.", rating: 5, time: "Today · 12:08 PM", note: "Lovely lunch and really kind service. The pasta was wonderful.", status: "Responded" },
+        { guest: "Noah D.", rating: 4, time: "Yesterday · 7:42 PM", note: "Great food and a relaxed atmosphere. We will be back.", status: "New" },
+        { guest: "Amira S.", rating: 5, time: "Yesterday · 1:15 PM", note: "Thoughtful staff and the best soup. Thank you!", status: "Responded" }
+      ]
+    };
+    const backendMode = Boolean(window.RESTAURANT_BACKEND);
+    let data = loadData();
+    let currentPage = "overview";
+    const content = document.getElementById("content");
+    const titles = { overview: "Overview", orders: "Orders & bills", menu: "Food menu", team: "Team records", quality: "Food quality", reviews: "Guest reviews" };
+    let backendVersion = 0;
+    let backendReady = false;
+    let backendSaveQueue = Promise.resolve();
+    const money = n => "$" + Number(n).toFixed(2);
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function loadData() {
+      if (backendMode) return structuredClone(seed);
+      try {
+        const saved = JSON.parse(localStorage.getItem("table-thyme-data"));
+        return saved ? { ...structuredClone(seed), ...saved } : structuredClone(seed);
+      } catch (error) {
+        console.error("Could not load saved restaurant data.", error);
+        return structuredClone(seed);
+      }
+    }
+    function saveData() {
+      if (backendMode) {
+        if (!backendReady) return;
+        backendSaveQueue = backendSaveQueue.then(async () => {
+          const response = await fetch("/api/state", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "If-Match": String(backendVersion) },
+            body: JSON.stringify(data)
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            if (response.status === 409) {
+              const latest = await fetch("/api/state");
+              if (!latest.ok) throw new Error(result.error || "Could not refresh data after a conflict.");
+              const state = await latest.json();
+              backendVersion = Number(state.version);
+              data = state.payload ? { ...structuredClone(seed), ...state.payload } : structuredClone(seed);
+              render();
+            }
+            throw new Error(result.error || "Could not save your changes.");
+          }
+          backendVersion = Number(result.version);
+        }).catch(error => {
+          console.error("Could not save restaurant data:", error);
+          alert(error.message || "Could not save your changes.");
+        });
+        return backendSaveQueue;
+      }
+      try { localStorage.setItem("table-thyme-data", JSON.stringify(data)); }
+      catch (error) { alert("Your changes could not be saved in this browser. Please check available storage."); console.error(error); }
+    }
+    function header(title, subtitle, action = "") {
+      return `<div class="page-heading"><div><h1>${title}</h1><p class="subheading">${subtitle}</p></div>${action}</div>`;
+    }
+    function badge(text) {
+      const tone = text === "Paid" || text === "Ready" || text === "On shift" || text === "Passed" || text === "Responded" ? "green" :
+        text === "Preparing" || text === "Upcoming" || text === "New" ? "amber" : "red";
+      return `<span class="badge ${tone}">${esc(text)}</span>`;
+    }
+    function orderRows(orders) {
+      if (!orders.length) return `<tr><td colspan="5"><div class="empty">No bills yet. Create one when you’re ready.</div></td></tr>`;
+      return orders.map(o => `<tr><td><div class="cell-main">#${esc(o.id)}</div><div class="cell-sub">${esc(o.time)}</div></td><td>${esc(o.customer)}</td><td>${esc(o.items)}</td><td>${money(o.total)}</td><td>${badge(o.status)}</td></tr>`).join("");
+    }
+    function overview() {
+      const revenue = data.orders.filter(o => o.status === "Paid").reduce((sum, o) => sum + Number(o.total), 0);
+      const active = data.orders.filter(o => o.status === "Preparing" || o.status === "Ready").length;
+      const avg = data.reviews.length ? (data.reviews.reduce((sum, r) => sum + Number(r.rating), 0) / data.reviews.length).toFixed(1) : "—";
+      return `${header("Good afternoon, Avery", "A clear view of today’s service. Your team is doing great.", '<button class="secondary" data-action="quality-form">＋ Log quality check</button>')}
+        <div class="grid stats">
+          <div class="card stat"><div class="stat-top"><span>Today’s paid bills</span><span class="stat-icon">＄</span></div><div class="stat-value">${money(revenue)}</div><div class="stat-note">${data.orders.filter(o => o.status === "Paid").length} completed bills</div></div>
+          <div class="card stat"><div class="stat-top"><span>Orders in service</span><span class="stat-icon">▤</span></div><div class="stat-value">${active}</div><div class="stat-note">Being prepared or ready</div></div>
+          <div class="card stat"><div class="stat-top"><span>Guest rating</span><span class="stat-icon">☆</span></div><div class="stat-value">${avg}<span class="stars" style="font:14px sans-serif;margin-left:8px">★★★★★</span></div><div class="stat-note">Across ${data.reviews.length} recent reviews</div></div>
+          <div class="card stat"><div class="stat-top"><span>Team on shift</span><span class="stat-icon">♧</span></div><div class="stat-value">${data.team.filter(p => p.status === "On shift").length}</div><div class="stat-note">Staff currently working</div></div>
+        </div>
+        <div class="grid dashboard-grid">
+          <section class="card panel"><div class="panel-heading"><div><h2>Recent bills</h2><div class="panel-caption">Latest guest orders and payment status</div></div><button class="quiet" data-nav="orders">View all →</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Bill</th><th>Guest</th><th>Order</th><th>Total</th><th>Status</th></tr></thead><tbody>${orderRows(data.orders.slice(0, 4))}</tbody></table></div>
+          </section>
+          <section class="card panel"><div class="panel-heading"><div><h2>Today at a glance</h2><div class="panel-caption">Small details, calmly handled</div></div></div>
+            <div class="quick-list">
+              <div class="quick-item"><div><strong>Food quality</strong><span>${data.quality.filter(q => q.time.includes("Today")).length} checks recorded today</span></div>${badge(data.quality.some(q => q.status === "Needs attention") ? "Needs attention" : "Passed")}</div>
+              <div class="quick-item"><div><strong>Menu availability</strong><span>${data.menu.filter(m => m.available).length} of ${data.menu.length} items available</span></div><button class="quiet" data-nav="menu">Manage →</button></div>
+              <div class="quick-item"><div><strong>Guest feedback</strong><span>${data.reviews.filter(r => r.status === "New").length} review(s) to read</span></div><button class="quiet" data-nav="reviews">Read →</button></div>
+            </div>
+          </section>
+        </div>`;
+    }
+    function ordersPage() {
+      return `${header("Orders & bills", "Create a clear bill for each guest and keep service moving.", '<button class="primary" data-action="bill-form">＋ New bill</button>')}
+        <div class="toolbar"><input class="search" id="order-search" placeholder="Search guest or bill number" aria-label="Search orders"><select class="filter" id="order-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Preparing</option><option>Ready</option><option>Paid</option></select></div>
+        <section class="card panel"><div class="table-wrap"><table><thead><tr><th>Bill</th><th>Guest</th><th>Order</th><th>Total</th><th>Status</th></tr></thead><tbody id="order-body">${orderRows(data.orders)}</tbody></table></div></section>`;
+    }
+    function menuPage() {
+      const cards = data.menu.map(item => `<article class="card menu-card"><div class="menu-card-top"><div class="food-emoji">${esc(item.emoji)}</div><span class="cell-sub">${esc(item.category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.description)}</p><div class="menu-card-bottom"><span class="price">${money(item.price)}</span><button class="toggle ${item.available ? "" : "off"}" data-action="toggle-menu" data-id="${item.id}">${item.available ? "Available" : "Paused"}</button></div></article>`).join("");
+      return `${header("Food menu", "Keep menu details and availability up to date.", '<button class="primary" data-action="menu-form">＋ Add menu item</button>')}<div class="grid menu-grid">${cards}</div>`;
+    }
+    function teamPage() {
+      const cards = data.team.map(p => `<article class="card record-card"><div class="record-head"><div><div class="record-title">${esc(p.name)}</div><div class="record-meta">${esc(p.role)} · ${esc(p.shift)}</div></div>${badge(p.status)}</div></article>`).join("");
+      return `${header("Team records", "A friendly, organized view of your staff and shifts.", '<button class="primary" data-action="team-form">＋ Add team member</button>')}<div class="grid record-grid">${cards || '<div class="card empty">No team members recorded yet.</div>'}</div>`;
+    }
+    function qualityPage() {
+      const cards = data.quality.map(q => `<article class="card record-card"><div class="record-head"><div><div class="record-title">${esc(q.area)}</div><div class="record-meta">${esc(q.time)} · Checked by ${esc(q.checkedBy)}</div></div>${badge(q.status)}</div><p class="record-note">${esc(q.note)}</p></article>`).join("");
+      return `${header("Food quality", "Record food-safety checks and follow up on anything needing attention.", '<button class="primary" data-action="quality-form">＋ Log a check</button>')}<div class="grid record-grid">${cards || '<div class="card empty">No quality checks recorded yet.</div>'}</div>`;
+    }
+    function reviewsPage() {
+      const cards = data.reviews.map((r, i) => `<article class="card record-card"><div class="record-head"><div><div class="record-title">${esc(r.guest)} <span class="stars">${"★".repeat(Math.max(0, Math.min(5, r.rating)))}</span></div><div class="record-meta">${esc(r.time)}</div></div>${r.status === "New" ? `<button class="quiet" data-action="respond-review" data-id="${i}">Mark responded</button>` : badge(r.status)}</div><p class="record-note">${esc(r.note)}</p></article>`).join("");
+      const avg = data.reviews.length ? (data.reviews.reduce((sum, r) => sum + Number(r.rating), 0) / data.reviews.length).toFixed(1) : "—";
+      return `${header("Guest reviews", "Listen with care and celebrate the moments guests remember.", '<button class="secondary" data-action="review-form">＋ Add feedback</button>')}<div class="card panel" style="margin-bottom:16px"><div class="big-rating"><strong>${avg}</strong><span class="stars">★★★★★</span><span class="cell-sub">average guest rating · ${data.reviews.length} reviews</span></div></div><div class="grid record-grid">${cards || '<div class="card empty">No guest feedback recorded yet.</div>'}</div>`;
+    }
+    function render() {
+      document.getElementById("crumb").textContent = titles[currentPage];
+      document.querySelectorAll(".nav button").forEach(button => button.classList.toggle("active", button.dataset.page === currentPage));
+      content.innerHTML = ({ overview, orders: ordersPage, menu: menuPage, team: teamPage, quality: qualityPage, reviews: reviewsPage }[currentPage])();
+      document.getElementById("top-action").textContent = currentPage === "orders" ? "＋ New bill" : currentPage === "menu" ? "＋ Add menu item" : "＋ New bill";
+      document.getElementById("top-action").dataset.action = currentPage === "menu" ? "menu-form" : "bill-form";
+    }
+    function openForm(kind) {
+      const forms = {
+        bill: { title: "Create a guest bill", fields: `<div class="field full"><label for="guest">Guest name</label><input id="guest" name="guest" required placeholder="Name on the bill"></div><div class="field full"><label for="dish">Menu item</label><select id="dish" name="dish" required>${data.menu.filter(m => m.available).map(m => `<option value="${m.id}">${esc(m.name)} · ${money(m.price)}</option>`).join("")}</select></div><div class="field"><label for="qty">Quantity</label><input id="qty" name="qty" type="number" min="1" max="50" value="1" required></div><div class="field"><label>Total</label><div class="bill-total" id="bill-total">${money(data.menu.find(m => m.available)?.price || 0)}</div></div><div class="field full"><label for="bill-status">Status</label><select id="bill-status" name="status"><option>Preparing</option><option>Ready</option><option>Paid</option></select></div>` },
+        menu: { title: "Add a menu item", fields: `<div class="field"><label for="item-name">Item name</label><input id="item-name" name="name" required></div><div class="field"><label for="item-price">Price ($)</label><input id="item-price" name="price" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="item-category">Category</label><select id="item-category" name="category"><option>Mains</option><option>Starters</option><option>Desserts</option><option>Drinks</option></select></div><div class="field"><label for="item-emoji">Icon (emoji)</label><input id="item-emoji" name="emoji" value="🍽️" maxlength="4"></div><div class="field full"><label for="item-description">Description</label><input id="item-description" name="description" placeholder="Short description for your team"></div>` },
+        team: { title: "Add a team member", fields: `<div class="field"><label for="staff-name">Name</label><input id="staff-name" name="name" required></div><div class="field"><label for="staff-role">Role</label><input id="staff-role" name="role" required placeholder="e.g. Server"></div><div class="field full"><label for="staff-shift">Shift</label><input id="staff-shift" name="shift" required placeholder="e.g. 9:00 AM – 5:00 PM"></div><div class="field full"><label for="staff-status">Status</label><select id="staff-status" name="status"><option>Upcoming</option><option>On shift</option></select></div>` },
+        quality: { title: "Log a food-quality check", fields: `<div class="field"><label for="area">Area or item checked</label><input id="area" name="area" required placeholder="e.g. Prep station"></div><div class="field"><label for="checked-by">Checked by</label><input id="checked-by" name="checkedBy" required placeholder="Team member"></div><div class="field full"><label for="quality-status">Result</label><select id="quality-status" name="status"><option>Passed</option><option>Needs attention</option></select></div><div class="field full"><label for="quality-note">Notes</label><textarea id="quality-note" name="note" required placeholder="What was checked? Any follow-up needed?"></textarea></div>` },
+        review: { title: "Add guest feedback", fields: `<div class="field"><label for="review-guest">Guest name or initials</label><input id="review-guest" name="guest" required></div><div class="field"><label for="rating">Rating</label><select id="rating" name="rating"><option value="5">5 — Wonderful</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Could improve</option><option value="1">1 — Needs care</option></select></div><div class="field full"><label for="review-note">Their feedback</label><textarea id="review-note" name="note" required></textarea></div>` }
+      };
+      if (kind === "bill" && !data.menu.some(m => m.available)) { alert("Add or make a menu item available before creating a bill."); return; }
+      const form = forms[kind];
+      document.getElementById("modal-root").innerHTML = `<div class="modal-backdrop" data-action="dismiss"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">${form.title}</h2><button class="close" type="button" data-action="close" aria-label="Close">×</button></div><form id="entry-form"><div class="form-grid">${form.fields}</div><div class="modal-actions"><button class="secondary" type="button" data-action="close">Cancel</button><button class="primary" type="submit">Save</button></div></form></section></div>`;
+      const backdrop = document.querySelector(".modal-backdrop");
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
+      if (kind === "bill") {
+        const updateTotal = () => {
+          const item = data.menu.find(m => String(m.id) === document.getElementById("dish").value);
+          document.getElementById("bill-total").textContent = money((item?.price || 0) * Number(document.getElementById("qty").value || 1));
+        };
+        document.getElementById("dish").addEventListener("change", updateTotal);
+        document.getElementById("qty").addEventListener("input", updateTotal);
+      }
+      document.getElementById("entry-form").addEventListener("submit", e => submitForm(e, kind));
+      document.querySelector(".modal input, .modal select, .modal textarea")?.focus();
+    }
+    function closeModal() { document.getElementById("modal-root").innerHTML = ""; }
+    function submitForm(event, kind) {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+      const now = new Date();
+      if (kind === "bill") {
+        const item = data.menu.find(m => m.id === Number(values.dish));
+        const qty = Number(values.qty);
+        data.orders.unshift({ id: Math.max(1000, ...data.orders.map(o => Number(o.id) || 0)) + 1, customer: values.guest.trim(), items: `${item.name}${qty > 1 ? ` × ${qty}` : ""}`, total: item.price * qty, status: values.status, time: now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) });
+      } else if (kind === "menu") {
+        data.menu.push({ id: Date.now(), name: values.name.trim(), category: values.category, price: Number(values.price), emoji: values.emoji || "🍽️", description: values.description.trim(), available: true });
+      } else if (kind === "team") {
+        data.team.push({ name: values.name.trim(), role: values.role.trim(), shift: values.shift.trim(), status: values.status });
+      } else if (kind === "quality") {
+        data.quality.unshift({ area: values.area.trim(), checkedBy: values.checkedBy.trim(), time: `Today · ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`, status: values.status, note: values.note.trim() });
+      } else if (kind === "review") {
+        data.reviews.unshift({ guest: values.guest.trim(), rating: Number(values.rating), time: "Just now", note: values.note.trim(), status: "New" });
+      }
+      saveData(); closeModal(); render();
+    }
+    document.addEventListener("click", event => {
+      const nav = event.target.closest("[data-page], [data-nav]");
+      if (nav) {
+        currentPage = nav.dataset.page || nav.dataset.nav;
+        render();
+        return;
+      }
+      const action = event.target.closest("[data-action]");
+      if (!action) return;
+      const type = action.dataset.action;
+      if (type === "close" || type === "dismiss") closeModal();
+      else if (type === "bill-form") openForm("bill");
+      else if (type === "menu-form") openForm("menu");
+      else if (type === "team-form") openForm("team");
+      else if (type === "quality-form") openForm("quality");
+      else if (type === "review-form") openForm("review");
+      else if (type === "toggle-menu") {
+        const item = data.menu.find(m => m.id === Number(action.dataset.id));
+        if (item) { item.available = !item.available; saveData(); render(); }
+      } else if (type === "respond-review") {
+        const review = data.reviews[Number(action.dataset.id)];
+        if (review) { review.status = "Responded"; saveData(); render(); }
+      }
+    });
+    document.addEventListener("input", event => {
+      if (event.target.id !== "order-search" && event.target.id !== "order-filter") return;
+      const query = document.getElementById("order-search").value.toLowerCase();
+      const status = document.getElementById("order-filter").value;
+      const filtered = data.orders.filter(o => `${o.customer} ${o.id}`.toLowerCase().includes(query) && (!status || o.status === status));
+      document.getElementById("order-body").innerHTML = orderRows(filtered);
+    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
+    document.getElementById("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    const authRoot = document.getElementById("auth-root");
+    let needsInitialSetup = false;
+    function showAuthForm(message = "", setup = needsInitialSetup) {
+      authRoot.innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><div class="modal-head"><h2 id="auth-title">${setup ? "Set up your restaurant" : "Welcome back"}</h2></div><p class="subheading">${setup ? "Create the first manager account to protect your restaurant records." : "Sign in to open your restaurant workspace."}</p><form id="auth-form"><div class="form-grid">${setup ? '<div class="field full"><label for="auth-name">Your name</label><input id="auth-name" name="name" required minlength="2" maxlength="100" autocomplete="name"></div>' : ""}<div class="field full"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" required maxlength="254" autocomplete="username"></div><div class="field full"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" required minlength="${setup ? 12 : 1}" maxlength="128" autocomplete="${setup ? "new-password" : "current-password"}">${setup ? '<span class="cell-sub">Use at least 12 characters.</span>' : ""}</div></div><p id="auth-error" class="subheading" role="alert" style="color:var(--red)">${esc(message)}</p><div class="modal-actions"><button class="primary" type="submit">${setup ? "Create manager account" : "Sign in"}</button></div></form></section></div>`;
+      document.getElementById("auth-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const submit = event.currentTarget.querySelector('button[type="submit"]');
+        const errorBox = document.getElementById("auth-error");
+        submit.disabled = true;
+        errorBox.textContent = "";
+        try {
+          const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+          await apiRequest(`/api/auth/${setup ? "setup" : "login"}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(values)
+          });
+          await loadBackendState();
+        } catch (error) {
+          errorBox.textContent = error.message;
+          submit.disabled = false;
+        }
+      });
+      document.getElementById("auth-email").focus();
+    }
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, options);
+      const result = response.status === 204 ? null : await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || "The server could not complete that request.");
+      return result;
+    }
+    async function loadBackendState() {
+      const state = await apiRequest("/api/state");
+      backendVersion = Number(state.version);
+      data = state.payload ? { ...structuredClone(seed), ...state.payload } : structuredClone(seed);
+      backendReady = true;
+      authRoot.innerHTML = "";
+      document.getElementById("signout").hidden = false;
+      render();
+      if (!state.payload) await saveData();
+    }
+    document.getElementById("signout").addEventListener("click", async () => {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+        backendReady = false;
+        document.getElementById("signout").hidden = true;
+        showAuthForm("You have signed out.", needsInitialSetup);
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+    async function startApp() {
+      if (!backendMode) {
+        render();
+        return;
+      }
+      document.getElementById("signout").hidden = true;
+      showAuthForm("Connecting to your restaurant workspace…");
+      try {
+        const status = await apiRequest("/api/auth/status");
+        needsInitialSetup = status.needsSetup;
+        if (status.signedIn) await loadBackendState();
+        else showAuthForm("", needsInitialSetup);
+      } catch (error) {
+        showAuthForm(`Could not connect to the server: ${error.message}`);
+      }
+    }
+    startApp();
+  </script>
+</body>
+</html>
