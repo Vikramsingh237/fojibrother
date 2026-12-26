@@ -174,11 +174,13 @@
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="crumb">Workspace <span style="color:#c1c7c0"> / </span> <span id="crumb">Overview</span></div><div class="top-actions"><span class="today" id="today"></span><button class="primary" id="top-action">＋ New bill</button></div></header>
+      <header class="topbar"><div class="crumb">Workspace <span style="color:#c1c7c0"> / </span> <span id="crumb">Overview</span></div><div class="top-actions"><span class="today" id="today"></span><button class="secondary" id="signout" hidden>Sign out</button><button class="primary" id="top-action">＋ New bill</button></div></header>
       <section class="content" id="content"></section>
     </main>
   </div>
   <div id="modal-root"></div>
+  <div id="auth-root"></div>
+  <script src="config.js"></script>
   <script>
     const seed = {
       menu: [
@@ -212,13 +214,18 @@
         { guest: "Amira S.", rating: 5, time: "Yesterday · 1:15 PM", note: "Thoughtful staff and the best soup. Thank you!", status: "Responded" }
       ]
     };
+    const backendMode = Boolean(window.RESTAURANT_BACKEND);
     let data = loadData();
     let currentPage = "overview";
     const content = document.getElementById("content");
     const titles = { overview: "Overview", orders: "Orders & bills", menu: "Food menu", team: "Team records", quality: "Food quality", reviews: "Guest reviews" };
+    let backendVersion = 0;
+    let backendReady = false;
+    let backendSaveQueue = Promise.resolve();
     const money = n => "$" + Number(n).toFixed(2);
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     function loadData() {
+      if (backendMode) return structuredClone(seed);
       try {
         const saved = JSON.parse(localStorage.getItem("table-thyme-data"));
         return saved ? { ...structuredClone(seed), ...saved } : structuredClone(seed);
@@ -228,6 +235,33 @@
       }
     }
     function saveData() {
+      if (backendMode) {
+        if (!backendReady) return;
+        backendSaveQueue = backendSaveQueue.then(async () => {
+          const response = await fetch("/api/state", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "If-Match": String(backendVersion) },
+            body: JSON.stringify(data)
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            if (response.status === 409) {
+              const latest = await fetch("/api/state");
+              if (!latest.ok) throw new Error(result.error || "Could not refresh data after a conflict.");
+              const state = await latest.json();
+              backendVersion = Number(state.version);
+              data = state.payload ? { ...structuredClone(seed), ...state.payload } : structuredClone(seed);
+              render();
+            }
+            throw new Error(result.error || "Could not save your changes.");
+          }
+          backendVersion = Number(result.version);
+        }).catch(error => {
+          console.error("Could not save restaurant data:", error);
+          alert(error.message || "Could not save your changes.");
+        });
+        return backendSaveQueue;
+      }
       try { localStorage.setItem("table-thyme-data", JSON.stringify(data)); }
       catch (error) { alert("Your changes could not be saved in this browser. Please check available storage."); console.error(error); }
     }
@@ -373,7 +407,74 @@
     });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
     document.getElementById("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-    render();
+    const authRoot = document.getElementById("auth-root");
+    let needsInitialSetup = false;
+    function showAuthForm(message = "", setup = needsInitialSetup) {
+      authRoot.innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><div class="modal-head"><h2 id="auth-title">${setup ? "Set up your restaurant" : "Welcome back"}</h2></div><p class="subheading">${setup ? "Create the first manager account to protect your restaurant records." : "Sign in to open your restaurant workspace."}</p><form id="auth-form"><div class="form-grid">${setup ? '<div class="field full"><label for="auth-name">Your name</label><input id="auth-name" name="name" required minlength="2" maxlength="100" autocomplete="name"></div>' : ""}<div class="field full"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" required maxlength="254" autocomplete="username"></div><div class="field full"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" required minlength="${setup ? 12 : 1}" maxlength="128" autocomplete="${setup ? "new-password" : "current-password"}">${setup ? '<span class="cell-sub">Use at least 12 characters.</span>' : ""}</div></div><p id="auth-error" class="subheading" role="alert" style="color:var(--red)">${esc(message)}</p><div class="modal-actions"><button class="primary" type="submit">${setup ? "Create manager account" : "Sign in"}</button></div></form></section></div>`;
+      document.getElementById("auth-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const submit = event.currentTarget.querySelector('button[type="submit"]');
+        const errorBox = document.getElementById("auth-error");
+        submit.disabled = true;
+        errorBox.textContent = "";
+        try {
+          const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+          await apiRequest(`/api/auth/${setup ? "setup" : "login"}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(values)
+          });
+          await loadBackendState();
+        } catch (error) {
+          errorBox.textContent = error.message;
+          submit.disabled = false;
+        }
+      });
+      document.getElementById("auth-email").focus();
+    }
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, options);
+      const result = response.status === 204 ? null : await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || "The server could not complete that request.");
+      return result;
+    }
+    async function loadBackendState() {
+      const state = await apiRequest("/api/state");
+      backendVersion = Number(state.version);
+      data = state.payload ? { ...structuredClone(seed), ...state.payload } : structuredClone(seed);
+      backendReady = true;
+      authRoot.innerHTML = "";
+      document.getElementById("signout").hidden = false;
+      render();
+      if (!state.payload) await saveData();
+    }
+    document.getElementById("signout").addEventListener("click", async () => {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+        backendReady = false;
+        document.getElementById("signout").hidden = true;
+        showAuthForm("You have signed out.", needsInitialSetup);
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+    async function startApp() {
+      if (!backendMode) {
+        render();
+        return;
+      }
+      document.getElementById("signout").hidden = true;
+      showAuthForm("Connecting to your restaurant workspace…");
+      try {
+        const status = await apiRequest("/api/auth/status");
+        needsInitialSetup = status.needsSetup;
+        if (status.signedIn) await loadBackendState();
+        else showAuthForm("", needsInitialSetup);
+      } catch (error) {
+        showAuthForm(`Could not connect to the server: ${error.message}`);
+      }
+    }
+    startApp();
   </script>
 </body>
 </html>
